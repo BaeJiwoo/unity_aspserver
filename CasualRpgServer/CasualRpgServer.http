@@ -1,0 +1,29 @@
+@host = http://localhost:5002
+
+### 로그인 성공
+
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+    "username": "player1",
+    "password": "1234"
+}
+
+### 로그인 실패
+
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+    "username": "player1",
+    "password": "wrong"
+}
+
+### 내 정보 조회
+
+GET {{host}}/api/auth/me?userId=1
+
+### 존재하지 않는 유저
+
+GET {{host}}/api/auth/me?userId=999
