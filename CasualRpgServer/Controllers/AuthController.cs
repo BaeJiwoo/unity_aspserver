@@ -1,76 +1,54 @@
 using CasualRpgServer.DTOs;
 using CasualRpgServer.Responses;
+using CasualRpgServer.Services;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CasualRpgServer.Controllers;
 
 [ApiController]
-[Route("api/[controller]")]
+[Route("api/auth")]
 public class AuthController : ControllerBase
 {
-    [HttpPost("login")]
-    public ActionResult<ApiResponse<UserDto>> Login([FromBody] LoginRequest request)
+    private readonly IAuthService _authService;
+
+    public AuthController(IAuthService authService)
     {
-        if(request.Username != "player1" || request.Password != "1234")
-        {
-            var errorResponse = new ApiResponse<UserDto>
-            {
-                Success = false,
-                Data = null,
-                ErrorCode = "INVALID_LOGIN"
-            };
+        _authService = authService;
+    }
 
-            return Unauthorized(errorResponse);
-        }
+    [HttpPost("login")]
+    public async Task<ActionResult<ApiResponse<UserDto>>> Login(
+        [FromBody] LoginRequest request)
+    {
+        var response = await _authService.LoginAsync(request);
 
-        var user = new UserDto
+        return response.Success
+            ? Ok(response)
+            : Unauthorized(response);
+    }
+
+    [HttpPost("register")]
+    public async Task<ActionResult<ApiResponse<RegisterResponse>>> Register(
+        [FromBody] RegisterRequest request)
+    {
+        var response = await _authService.RegisterAsync(request);
+
+        return response.ErrorCode switch
         {
-            UserId = 1,
-            Username = "player1",
-            Nickname = "Knight",
-            Level = 10
+            null => Ok(response),
+            "EMAIL_ALREADY_EXISTS" => Conflict(response),
+            _ => BadRequest(response)
         };
-
-        var response = new ApiResponse<UserDto>
-        {
-            Success = true,
-            Data = user,
-            ErrorCode = null
-        };
-
-        return Ok(response);
     }
 
     [HttpGet("me")]
-    public ActionResult<ApiResponse<UserDto>> Me([FromQuery] int userId)
+    public async Task<ActionResult<ApiResponse<UserDto>>> Me(
+        [FromQuery] int userId)
     {
-        if(userId != 1)
-        {
-            var errorResponse = new ApiResponse<UserDto>
-            {
-                Success = false,
-                Data = null,
-                ErrorCode = "USER_NOT_FOUND"
-            };
+        var response = await _authService.GetUserAsync(userId);
 
-            return NotFound(errorResponse);
-        }
-
-        var user = new UserDto
-        {
-            UserId = 1,
-            Username = "player1",
-            Nickname = "Knight",
-            Level = 10
-        };
-
-        var response = new ApiResponse<UserDto>
-        {
-            Success = true,
-            Data = user,
-            ErrorCode = null  
-        };
-
-        return Ok(response);
+        return response.Success
+            ? Ok(response)
+            : NotFound(response);
     }
 }
